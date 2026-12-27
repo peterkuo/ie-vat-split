@@ -61,3 +61,11 @@
 - **待辦（GH 單線解耦）**：**待 GH 發布員統一建倉（`peterkuo/ie-vat-split`，Public）、推送 `main`、啟用 GitHub Pages（`main` `/` 根目錄）與投遞 `directory-queue`（標註 `data-region="IE"`、`Beta` 標籤）**。
 - **預計 Pages 正式網址**：`https://peterkuo.github.io/ie-vat-split/`
 - **Local 測試清單**：已透過 `catalog.mjs --add ie-vat-split "IE VAT & Threshold Calc"` 登記。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T14:49:20.427Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ie-vat-split（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ie-vat-split/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ie-vat-split --sync --queue` 投遞至 `webApps` 待合批收錄。
