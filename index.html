@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="IE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ie-vat-split — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f5f4ee">
+  <meta name="description" content="Ireland VAT split calculator (23% standard, 13.5% reduced, 9% second reduced, 4.8% livestock) and €42,500 services / €85,000 goods VAT registration threshold checker.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ie-vat-split">
-  <meta property="og:description" content="ie-vat-split — a simple offline counter for phones, tablets and desktops.">
-  <title>ie-vat-split</title>
+  <meta property="og:title" content="IE VAT &amp; Threshold Calc">
+  <meta property="og:description" content="Calculate Irish VAT inclusive/exclusive amounts (23%, 13.5%, 9%, 4.8%) and check €42,500 / €85,000 VAT registration thresholds offline.">
+  <title>IE VAT &amp; Threshold Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,258 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">ie-vat-split</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">IE VAT &amp; Threshold</strong>
+          <span class="region-badge" data-text="regionBadge">IE Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button id="help" type="button" aria-label="Help &amp; Revenue Rules" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawExpiredBanner" class="law-banner" role="status" hidden>
+      <svg class="banner-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3z"/>
+        <path d="M12 10v4"/>
+        <circle cx="12" cy="17" r="0.8"/>
+      </svg>
+      <span id="lawExpiredText"></span>
+    </div>
+
+    <div class="print-banner" aria-hidden="true">
+      <strong data-text="printTitle">Ireland VAT Split &amp; Registration Threshold Summary</strong>
+      <span data-text="printSubtitle">Tax Year 2025–2026 · Irish Tax and Customs (Revenue.ie)</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Calculator sections">
+      <button type="button" role="tab" aria-selected="true" data-tab-btn="vat" data-text="tabVat">VAT (23%–4.8%)</button>
+      <button type="button" role="tab" aria-selected="false" data-tab-btn="threshold" data-text="tabThreshold">Threshold (€42.5k)</button>
+    </nav>
+
+    <div class="workspace">
+      <div class="col-left">
+        <section id="vatInputCard" class="card controls-card area-vat-input is-active no-print" data-pane="vat">
+          <h2 class="section-heading" data-text="vatSectionTitle">VAT Split Calculator</h2>
+
+          <div class="field">
+            <label for="amountInput" class="label" data-text="amountLabel">Invoice / Supply Amount (EUR €)</label>
+            <div class="stepper">
+              <button id="amountDown" type="button" aria-label="Decrease by €100" data-text="amountStepDown">−€100</button>
+              <input id="amountInput" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="0.01" value="1000.00">
+              <button id="amountUp" type="button" aria-label="Increase by €100" data-text="amountStepUp">+€100</button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick Euro amounts">
+              <button type="button" class="preset-btn" data-preset="100">€100</button>
+              <button type="button" class="preset-btn" data-preset="500">€500</button>
+              <button type="button" class="preset-btn" data-preset="1000">€1,000</button>
+              <button type="button" class="preset-btn" data-preset="5000">€5,000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="dirLabel">Calculation direction</span>
+            <div class="dir-row" role="group" aria-label="VAT direction">
+              <button id="dirExcl" type="button" class="dir-btn" data-dir="excl" aria-pressed="true" data-text="dirExcl">Excl. → Incl. (+VAT)</button>
+              <button id="dirIncl" type="button" class="dir-btn" data-dir="incl" aria-pressed="false" data-text="dirIncl">Incl. → Excl. (Extract)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="rateLabel">Irish VAT rate</span>
+            <div class="rate-grid" role="group" aria-label="Irish VAT rates">
+              <button type="button" class="seg-btn" data-rate="23" aria-pressed="true">
+                <strong>23%</strong>
+                <small data-text="rate23Sub">Standard</small>
+              </button>
+              <button type="button" class="seg-btn" data-rate="13.5" aria-pressed="false">
+                <strong>13.5%</strong>
+                <small data-text="rate135Sub">Reduced</small>
+              </button>
+              <button type="button" class="seg-btn" data-rate="9" aria-pressed="false">
+                <strong>9%</strong>
+                <small data-text="rate9Sub">2nd Reduced</small>
+              </button>
+              <button type="button" class="seg-btn" data-rate="4.8" aria-pressed="false">
+                <strong>4.8%</strong>
+                <small data-text="rate48Sub">Livestock</small>
+              </button>
+            </div>
+
+            <details class="extra-rates">
+              <summary data-text="moreRatesSummary">Zero-rate (0%) &amp; special notes</summary>
+              <div class="extra-rates-body">
+                <button type="button" class="seg-btn-wide" data-rate="0" aria-pressed="false" data-text="rate0Btn">Use 0% Zero-rated (exports, basic food, books)</button>
+                <p class="muted-note" data-text="rate0Note"></p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section id="thresholdInputCard" class="card controls-card area-th-input no-print" data-pane="threshold">
+          <h2 class="section-heading" data-text="thresholdSectionTitle">VAT Registration Threshold</h2>
+
+          <div class="field">
+            <span class="label" data-text="supplyLabel">Business supply category</span>
+            <div class="supply-grid" role="group" aria-label="Supply category">
+              <button type="button" class="seg-btn" data-supply="services" aria-pressed="true">
+                <strong data-text="supplyServices">Services</strong>
+                <small data-text="supplyServicesSub">€42,500</small>
+              </button>
+              <button type="button" class="seg-btn" data-supply="goods" aria-pressed="false">
+                <strong data-text="supplyGoods">Goods (≥90%)</strong>
+                <small data-text="supplyGoodsSub">€85,000</small>
+              </button>
+              <button type="button" class="seg-btn" data-supply="mixed" aria-pressed="false">
+                <strong data-text="supplyMixed">Mixed (&lt;90%)</strong>
+                <small data-text="supplyMixedSub">€42,500</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="periodLabel">Turnover entry basis</span>
+            <div class="dir-row" role="group" aria-label="Turnover basis">
+              <button id="periodAnnualBtn" type="button" class="dir-btn" data-period="annual" aria-pressed="true" data-text="periodAnnual">12-Month / Annual</button>
+              <button id="periodMonthlyBtn" type="button" class="dir-btn" data-period="monthly" aria-pressed="false" data-text="periodMonthly">Monthly Avg (×12)</button>
+            </div>
+          </div>
+
+          <div class="dual-fields">
+            <div class="field">
+              <label id="turnoverLabel" for="turnoverInput" class="label" data-text="turnoverLabelAnnual">Annual turnover (€)</label>
+              <div class="input-row">
+                <input id="turnoverInput" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="100" value="36000">
+              </div>
+            </div>
+            <div class="field">
+              <label for="refDateInput" class="label" data-text="refDateLabel">Assessment date</label>
+              <input id="refDateInput" type="date" size="1" value="2026-06-15">
+            </div>
+          </div>
+
+          <button id="includeInvoiceBtn" type="button" class="relief-toggle" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+            <span id="includeInvoiceText">Add current VAT-exclusive amount (+€1,000.00) to turnover</span>
+          </button>
+        </section>
+      </div>
+
+      <div class="col-right">
+        <section id="vatResultCard" class="card hero-card area-vat-result is-active" data-pane="vat" aria-live="polite">
+          <div class="hero-head">
+            <span id="vatHeroLabel" class="label">Total incl. VAT</span>
+            <span id="vatStatusPill" class="status-pill">23% Standard</span>
+          </div>
+          <div class="hero-metric">
+            <output id="vatHeroOutput" dir="ltr">€1,230.00</output>
+          </div>
+          <div id="vatHeroSub" class="sub-metric num" dir="ltr">VAT (23%): €230.00 · Effective share 18.70%</div>
+
+          <div class="breakdown-grid">
+            <div class="bd-cell">
+              <span data-text="bdNet">Net (Excl. VAT)</span>
+              <strong id="bdNetVal" class="num" dir="ltr">€1,000.00</strong>
+            </div>
+            <div class="bd-cell">
+              <span id="bdVatLabel">VAT (23%)</span>
+              <strong id="bdVatVal" class="num" dir="ltr">€230.00</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdGross">Gross (Incl. VAT)</span>
+              <strong id="bdGrossVal" class="num accent-text" dir="ltr">€1,230.00</strong>
+            </div>
+          </div>
+
+          <div class="action-row no-print">
+            <button id="copySummary" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy</span>
+            </button>
+            <button id="printSheet" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print A4</span>
+            </button>
+            <button id="exportCsv" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+              <span data-text="exportCsv">CSV</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="thresholdResultCard" class="card hero-card area-th-result" data-pane="threshold" aria-live="polite">
+          <div class="hero-head">
+            <span class="label" data-text="thHeroLabel">Projected Annual Turnover</span>
+            <span id="thStatusPill" class="status-pill">Below Threshold</span>
+          </div>
+          <div class="hero-metric">
+            <output id="thHeroOutput" dir="ltr">€36,000.00</output>
+          </div>
+          <div id="thHeroSub" class="sub-metric num" dir="ltr">€6,500.00 remaining below €42,500 (84.7% used)</div>
+
+          <div class="meter-track" aria-hidden="true">
+            <div id="thMeterFill" class="meter-fill" style="width: 84.7%"></div>
+          </div>
+
+          <div class="breakdown-grid">
+            <div class="bd-cell">
+              <span data-text="thLimitLabel">Threshold</span>
+              <strong id="bdLimitVal" class="num" dir="ltr">€42,500.00</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="thHeadroomLabel">Headroom / Excess</span>
+              <strong id="bdHeadroomVal" class="num accent-text" dir="ltr">€6,500.00</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="thMonthlyCapLabel">Avg Monthly Cap</span>
+              <strong id="bdMonthlyCapVal" class="num" dir="ltr">€3,541.66</strong>
+            </div>
+          </div>
+
+          <p id="thRuleHint" class="threshold-hint"></p>
+        </section>
+
+        <div class="utility-row no-print">
+          <button id="loadExampleBtn" type="button" class="btn-ghost" data-text="loadExample">Load example</button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+        </div>
+
+        <footer class="workspace-disclaimer">
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </footer>
+      </div>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Revenue Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
+    <div class="lang-row" hidden>
       <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+      <select id="language" aria-label="Language" hidden></select>
     </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Ireland 2025–2026 VAT Rules (Revenue.ie)</h3>
+      <p data-text="rulesVatNote"></p>
+      <p data-text="rulesThresholdNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +299,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +309,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

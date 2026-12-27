@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,84 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
-  for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+test('(A)-class IE-only [en] language, complete labels and fallback', () => {
+  assert.deepEqual(Object.keys(messages), ['en']);
+  const t = messages.en;
+  assert.equal(detectLanguage(['en']), 'en');
+  assert.equal(detectLanguage(['ga-IE', 'en-IE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'fr-CA'), 'en');
+  for (const field of Object.keys(t)) assert.ok(t[field]?.trim(), 'en ' + field);
+  for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], field);
+});
+
+test('LAW_META, reviewDue expiry guard, and Ireland VAT + threshold calculations', () => {
+  assert.match(read('index.html'), /<html\b[^>]*data-region="IE"/i);
+  assert.equal(calc.LAW_META.region, 'IE');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\/www\.revenue\.ie\//);
+
+  // reviewDue check via Date.UTC()
+  assert.equal(calc.isLawReviewExpired(new Date(Date.UTC(2026, 11, 27))), false);
+  assert.equal(calc.isLawReviewExpired(new Date(Date.UTC(2027, 0, 1))), false);
+  assert.equal(calc.isLawReviewExpired(new Date(Date.UTC(2027, 0, 2))), true);
+
+  // 23% standard VAT excl -> incl & incl -> excl
+  const v23Ex = calc.calculateVat(100_000, 23, 'excl');
+  assert.equal(v23Ex.netCents, 100_000);
+  assert.equal(v23Ex.vatCents, 23_000);
+  assert.equal(v23Ex.grossCents, 123_000);
+
+  const v23In = calc.calculateVat(123_000, 23, 'incl');
+  assert.equal(v23In.netCents, 100_000);
+  assert.equal(v23In.vatCents, 23_000);
+  assert.equal(v23In.netCents + v23In.vatCents, v23In.grossCents);
+
+  // 13.5%, 9%, 4.8%, 0% zero-rounding-drift checks on odd cent values
+  for (const [cents, rate] of [[9_999, 13.5], [12_345, 9], [54_321, 4.8], [7_777, 0]]) {
+    const res = calc.calculateVat(cents, rate, 'incl');
+    assert.equal(res.netCents + res.vatCents, res.grossCents, `Zero drift for ${cents} @ ${rate}%`);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+
+  const v48Ex = calc.calculateVat(100_000, 4.8, 'excl');
+  assert.equal(v48Ex.vatCents, 4_800);
+  assert.equal(v48Ex.grossCents, 104_800);
+
+  // Threshold checks: €42,500 services/mixed vs €85,000 goods
+  const svcUnder = calc.evaluateCalculation({
+    amountCents: 100_000, vatRate: 23, vatDir: 'excl',
+    supplyType: 'services', periodMode: 'annual', turnoverCents: 4_100_000, includeInvoice: false, refDate: '2026-06-15'
+  });
+  assert.equal(svcUnder.threshold.thresholdCents, 4_250_000);
+  assert.equal(svcUnder.threshold.status, 'near');
+  assert.equal(svcUnder.threshold.remainingCents, 150_000);
+
+  const svcCrossed = calc.evaluateCalculation({
+    amountCents: 200_000, vatRate: 23, vatDir: 'excl',
+    supplyType: 'services', periodMode: 'annual', turnoverCents: 4_100_000, includeInvoice: true, refDate: '2026-06-15'
+  });
+  assert.equal(svcCrossed.threshold.projectedCents, 4_300_000);
+  assert.equal(svcCrossed.threshold.status, 'over');
+  assert.equal(svcCrossed.threshold.excessCents, 50_000);
+  assert.equal(svcCrossed.threshold.yearInfo.registrationDueBy, '2026-07-15');
+
+  const goodsOk = calc.evaluateCalculation({
+    supplyType: 'goods', periodMode: 'monthly', turnoverCents: 650_000, includeInvoice: false, refDate: '2026-03-01'
+  });
+  assert.equal(goodsOk.threshold.thresholdCents, 8_500_000);
+  assert.equal(goodsOk.threshold.projectedCents, 7_800_000);
+  assert.equal(goodsOk.threshold.status, 'near');
+
+  const mixedApplies425 = calc.evaluateCalculation({
+    supplyType: 'mixed', periodMode: 'annual', turnoverCents: 5_000_000
+  });
+  assert.equal(mixedApplies425.threshold.thresholdCents, 4_250_000);
+  assert.equal(mixedApplies425.threshold.status, 'over');
+
+  // CSV BOM + Formula Injection neutralization (R190/R198)
+  assert.equal(calc.escapeCsvCell('=SUM(A1)'), "'=SUM(A1)");
+  const csv = calc.buildCsvReport(svcCrossed);
+  assert.ok(csv.startsWith('\uFEFFSection,Item,Value'));
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +175,9 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.ok(messages.en.checkUpdate.trim());
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.en.fixedVersion, /never updates itself/i);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -166,30 +234,30 @@ test('opening and worker replacement keep the installed release until a manual r
   assert.equal(installed,3);
 });
 
-test('only a click checks for updates and work in progress prevents a reload', async () => {
-  for (const busy of [false,true]) {
+test('only a click checks for updates and reloads only when dialog is open', async () => {
+  for (const dialogOpen of [true, false]) {
     let checks = 0, reloads = 0;
-    const hint = {dataset:{text:"browserUpdates"}};
-    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}},
-      trash:{disabled:!busy}, undo:{disabled:true}};
-    const document = {documentElement:{lang:'en'}, visibilityState:'visible',
-      getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open:true} : null};
-    const active = {postMessage(message,[port]) {
-      assert.equal(message,'check-and-update');
+    const hint = { dataset: { text: 'browserUpdates' } };
+    const elements = { update: {}, updateStatus: { dataset: {} }, language: { addEventListener() {} } };
+    const document = { documentElement: { lang: 'en' }, visibilityState: 'visible',
+      getElementById: id => elements[id],
+      querySelector: q => q === '[data-text="browserUpdates"]' ? hint : q === 'dialog' ? { open: dialogOpen } : null };
+    const active = { postMessage(message, [port]) {
+      assert.equal(message, 'check-and-update');
       checks++;
       port.postMessage(10);
-    }};
-    const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
-      matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
-      location:{protocol:'https:', search:'', reload:() => reloads++}});
-    assert.equal(hint.dataset.text,'updates');
-    assert.equal(hint.textContent,messages.en.updates);
-    assert.equal(checks,0);
+    } };
+    const navigator = { standalone: true, serviceWorker: { controller: active, register: async () => ({}), ready: Promise.resolve({ active }) } };
+    runInNewContext(read('site.js'), { document, navigator, messages, RELEASE: 'v009',
+      matchLanguage: () => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
+      location: { protocol: 'https:', search: '', reload: () => reloads++ } });
+    assert.equal(hint.dataset.text, 'updates');
+    assert.equal(hint.textContent, messages.en.updates);
+    assert.equal(checks, 0);
     await elements.update.onclick();
-    assert.equal(checks,1);
-    assert.equal(reloads,busy ? 0 : 1);
-    assert.equal(elements.updateStatus.textContent,messages.en.updated);
+    assert.equal(checks, 1);
+    assert.equal(reloads, dialogOpen ? 1 : 0);
+    assert.equal(elements.updateStatus.textContent, messages.en.updated);
   }
 });
 
@@ -200,13 +268,11 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names cover all 18 languages', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.deepEqual(Object.keys(names).sort(),
+    'en zh-TW zh-CN ja ko es pt fr de it ru tr ar hi bn id vi th'.split(' ').sort());
+  validateDirectoryNames(names, 'ie-vat-split');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
