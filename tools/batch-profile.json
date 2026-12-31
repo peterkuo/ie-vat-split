@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IE-VAT-AMOUNT-001: Non-negative EUR with 2 decimals, dot decimal, comma grouping, max EUR 100,000,000.00",
+      "regional": true
+    },
+    "amountField": {
+      "kind": "field",
+      "basis": "IE-VAT-FIELD-001: Invalid invoice amount retracts gross total and recovers cleanly",
+      "regional": true
+    },
+    "turnoverField": {
+      "kind": "field",
+      "basis": "IE-TH-FIELD-001: Invalid turnover retracts projected turnover and recovers cleanly",
+      "regional": true
+    },
+    "servicesExactThreshold": {
+      "kind": "boundary",
+      "basis": "IE-VAT-SPLIT-P3-001: Services EUR 42,499.99 (near) / 42,500.00 (at) / 42,500.01 (over)",
+      "regional": true
+    },
+    "goodsExactThreshold": {
+      "kind": "boundary",
+      "basis": "IE-TH-GOODS-85K: Goods EUR 84,999.99 (near) / 85,000.00 (at) / 85,000.01 (over)",
+      "regional": true
+    },
+    "servicesNear85Pct": {
+      "kind": "boundary",
+      "basis": "IE-TH-NEAR-85PCT: Services 85% boundary at EUR 36,124.99 (false) / 36,125.00 (true) / 36,125.01 (true)",
+      "regional": true
+    }
+  }
+}

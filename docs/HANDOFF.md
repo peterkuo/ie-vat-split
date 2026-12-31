@@ -2,70 +2,45 @@
 
 ## 專案定位與地區標記
 - **產品名稱**：IE VAT & Threshold Calc（中文：愛爾蘭 VAT 拆算與登記門檻）
-- **Slug / Repo**：`ie-vat-split` / `peterkuo/ie-vat-split`（**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**）
+- **Slug / Repo**：`ie-vat-split` / `https://github.com/peterkuo/ie-vat-split`（Public，分支 `main`）
+- **Pages 正式網址**：`https://peterkuo.github.io/ie-vat-split/`
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`IE`**（`index.html` 標記 `data-region="IE"`）。
-- **語系政策（Beta 期）**：依 `R127` 採單語 `[en]`（`<header>` 與「？」內皆強制隱藏 `#language` 選單）；`tools/directory-names.json` 已填齊全部 18 語系簡短名稱並註明適用愛爾蘭（IE）。轉正式版（移除 `Beta`）前依 `languages.md` 補齊全 18 語系 UI 與 Persona QA。
-- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首低調純文字顯示 `v001 · Beta by TaiOne`）。
+- **語系政策（Beta 期）**：依 `R127` 採單語 `[en]`（隱藏 `#language` 選單）；`tools/directory-names.json` 已填齊全部 18 語系簡短名稱並註明適用愛爾蘭（IE）。轉正前依 `languages.md` 補齊 18 語系 UI 與 Persona QA。
+- **目前版本**：`v002 · Beta`（已完成 A 軌 `calculator-kit` 單一引擎同位取代與 `IE-VAT-SPLIT-P3-001` 修復）。
 
-## 核心功能與雙導流規範
-- **愛爾蘭 VAT 含未稅拆算（`calc.js`）**：
-  - 支援 **23%**（Standard）、**13.5%**（Reduced）、**9%**（Second Reduced）、**4.8%**（Livestock），並收折 **0%**（Zero-rated）補充選項；支援 **Excl. → Incl. (+VAT)** 與 **Incl. → Excl. (Extract)** 雙向拆算。
-  - 金額一律以整數歐分（integer euro cents）運算，反向抽稅強制滿足 `netCents + vatCents === grossCents` 零尾差守恆。
-- **愛爾蘭 VAT 登記門檻檢核**：
-  - 依 2025 年 1 月 1 日起生效之 Finance Act 2024 規定：**Services €42,500**、**Goods（≥90% 營業額）€85,000**、**Mixed（<90% 貨品）€42,500**。
-  - 支援 **12-Month / Annual** 與 **Monthly Avg (×12)** 切換、一鍵勾選將當前發票未稅金額納入營業額，並以 `Date.UTC()` 計算日曆年度剩餘天數與 30 天登記規定期限。
-- **匯出、列印與復原**：一鍵複製摘要（含 `file://` `execCommand` 備援）、UTF-8 BOM ＋防公式注入 CSV 匯出、`@media print` A4 潔淨報表、`Load example` / `Reset` 皆附 4.2 秒 `popover="manual"` Toast Undo。
-- **雙導流按鈕**：`#moreApps` 固定置於「？」彈窗底部（`#feedback` 旁），主頁絕無外連；`#share` 依 R053 純個人試算工具分流置於「？」彈窗頂端。
+## A 軌 `calculator-kit` 同位取代 Parity Matrix（v001 → v002）
+| 功能 / 賣點 | 狀態 | 說明與證據 |
+|---|---|---|
+| VAT 雙向拆算（23% / 13.5% / 9% / 4.8% / 0%） | `preserved` | 單一引擎 `tools/calculator-kit/descriptor.json`（BigInt 歐分 `HALF_UP`、`net + vat === gross` 零尾差守恆）；保留 Revenue.ie 2026 現行 **4.8% Livestock**（建議後續 R0 補充 LAW-SPEC）。 |
+| 9% Second Reduced 說明（2026-07-01 擴張） | `improved` | `locales.js` 明確標示 2026-07-01 起餐廳／外帶熱食／美髮永久適用 9%，並保留既有能源／報紙／體育設施。 |
+| 登記門檻檢核（€42,500 服務／混合、€85,000 貨品） | `improved` | 改以精確整數比較 `projected * 100 >= threshold * 85` 消除浮點誤差；文案對齊 Revenue.ie **calendar-year (Jan–Dec)** 口徑。 |
+| **`IE-VAT-SPLIT-P3-001` 恰達門檻文案** | `corrected` | 承接前案未提交候選增量並升格入引擎輸出：`projected === threshold` 時回傳 `thresholdStatus: 'at'`（`At threshold` 琥珀實框），42,499 → `Approaching (≥85%)`、42,500 → `At threshold`、42,501 → `Exceeds Threshold`。 |
+| 跨年度規則防護（R130） | `improved` | `ruleSets` 嚴守半開區間 `[2025-01-01, 2027-01-01)`，顯式傳入 `evaluationDate: '2027-01-01'` 嚴格拒算（`date-outside-all-rulesets`）；UI 層預設維持參考試算並於逾期／跨期時顯示 `#lawExpiredBanner` 黃條。 |
+| 非法輸入防禦與結果撤回（R254） | `improved` | 負數、超 2 位小數、不規則逗號或 `> €100M` 顯示 `#amountError`/`#turnoverError` 紅字，撤回衍生輸出顯示 `—` 並禁用 Copy/Print/CSV，輸入恢復後自動解鎖。 |
+| 匯出、列印與復原 | `preserved` / `improved` | 複製（含 `file://` 備援）、`CalculatorKit.serializeCsvWithBom` 雙軌安全 CSV、`@media print` A4 雙表（補齊 R202 `[hidden] { display: none !important; }` 列印守衛）、4.2s `popover="manual"` Undo Toast。 |
+| 儲存鍵無損遷移與雙向回退 | `preserved` / `improved` | 保留既有 `ie-vat-split.state.v1` 並新增 `ie-vat-split.state.v2` 無損遷移；損壞或未來 `schemaVersion` 之 `v2` 保留不覆蓋；寫入時同步投影 `v1` 支援回退。 |
+| 雙導流與 PWA 識別 | `preserved` | `#moreApps` 只放「？」底部、`#share` 置於「？」頂端（R053）、保留 `scope: "./"` / `start_url: "./"`、`offline.html` 與 `sw.js` 同步納入 `calc-kit.js` / `calc-descriptor.js`。 |
 
-## 法規常數 `LAW_META` 與免責三要素（R130）
-- `calc.js` 導出 `LAW_META = { region: 'IE', taxYear: '2025-2026', effectiveFrom: '2025-01-01', reviewDue: '2027-01-01', authority: 'Irish Tax and Customs (Revenue)', officialUrl: 'https://www.revenue.ie/en/vat/index.aspx' }`。
-- 若系統 UTC 日期跨過 `reviewDue`，主頁自動顯示低調黃色警示條 `#lawExpiredBanner`，並保持開放試算。
-- 主結果區下方 `#disclaimerShort` 與「？」彈窗內皆齊備免責三要素（僅供本機試算參考／非正式法律或稅務意見／2025–2026 年度與 Revenue.ie 來源）。
+## 三方對拍與硬防線驗收結果（v002）
+- **R0 法規書閘門**：`node tools/check-law-spec.mjs ie-vat-split --require-r0-verified` → PASS（`R0-VERIFIED`，2 筆來源、5 筆 spot check）。
+- **三方對拍（舊 `HEAD:calc.js` × 新 `calc.js` × 24 筆獨立 Oracle）**：
+  - 總組數：**1,500 組**（代表值、級距端點、固定種子隨機、極端截斷、正反推守恆）
+  - `oracleVerifiedCount`: **24 / 24**
+  - `dualEngineMatchedExact`: **1,456**
+  - `p3001CorrectedEqualityCases`: **44**（全數為 `projected === threshold` 從舊 `'near'` 修正為 `'at'`，含 `IE-P3-001-AT-EXACT-42500` 與 `IE-TH-GOODS-AT-85000-EXACT`）
+  - `unexpectedRegressions`: **0**｜`unexpectedUnresolved`: **0**｜`invariantChecks`: **4,500**（全過）
+  - Metamorphic 變形測試：PASS｜Mutation 故意破壞測試：**7 / 7 攔截**
+  - Migration & Rollback 雙向演練：PASS（`ok`、`corrupt-v2-preserved`、`unsupported-future-schema-preserved`）
+- **本機單元測試**：`node --test tools/verify.mjs` → **23 / 23 PASS**（原 20 筆全留，新增 P3-001/跨年防護/嚴格 EUR 輸入、`v1 <-> v2` 無損投影、`offline.html` + `fixedHTML` 驗證）。
+- **母版快軌全驗**：`node tools/verify-calc-app.mjs ie-vat-split --require-law-spec --smoke` → **PASS**（24 Oracles、R230 6/6 checks、byte-for-byte parity、`check-browser-policy`、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 gates**）。
+- **Chrome 實機截圖與評審團 2.1 自評**（隔離 CDP，無 Edge，R221）：
+  - **總分：95 / 100（PASS｜0 P0 / 0 P1 / 0 P2）**
+  - 桌機 `1280×800`：`scrollW=1265 === clientW=1265`、`scrollH=833`（`shRatio=1.04`）、`headerH=44px`、`smallBtns=[]`。
+  - 手機 `390×844`（VAT）：`scrollW=390 === clientW=390`、`headerH=44px`、`smallBtns=[]`。
+  - 手機 `390×844`（Threshold `At threshold`）：`scrollW=390 === clientW=390`、`headerH=44px`、`smallBtns=[]`、`bd-cell` 單行不折字。
+  - R203 核心任務最短路徑：含未稅拆算 1 步、門檻＋併入發票 2 步。
+  - 動態確認：`42499 → Approaching (≥85%)`、`42500 → At threshold`、`42501 → Exceeds Threshold`；輸入 `-1` 正確顯示紅字並撤回 `—` 禁用匯出；舊 `v1` 重載無損遷移至 `v2` 且保留 `v1`。
 
-## 本機驗收、評審團 2.1 分數與品質閘門結果
-- **評審團 2.1 最終分數**：**94 / 100（PASS｜零 P0 / 零 P1 / 零 P2）**
-  - Round 1（92/100）提出 3 項 P2 精修（桌機首屏全收、複製 `file://` 備援、手機分頁單行＋全分頁重設／載入範例＋44px `#undoBtn`），Round 2 複驗全數閉合達 **94/100**。
-  - 合規底線燈號：`R105` / `R110` / `R099` / `R053` / `R127` / `R130` / `R161` / `R170` 全數 **Pass**。
-- `node tools/icons.mjs`：PASS（產出 180 / 192 / 512 自訂翡翠綠＋暖象牙白幾合 PNG 圖示）。
-- `node tools/prepare-preview.mjs`：PASS（`Preview v001`，建置 `offline.html`）。
-- `node --test tools/verify.mjs`：PASS（20/20，含 `LAW_META`、`reviewDue` 跨年度測試、23%/13.5%/9%/4.8%/0% 零尾差測試、€42,500/€85,000 門檻與 `Date.UTC()`、CSV BOM＋防公式注入、單語 `[en]` 回退、18 語 `directory-names.json`、SW 與離線白名單）。
-- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs ie-vat-split --strict`：PASS（0 error, 0 warn）。
-- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ie-vat-split`：PASS（8/8 gates）。
-- 無頭 Edge 隔離 Context 實機量測：
-  - 桌機 `1280×800`：`scrollW=1265 === clientW=1265`、`headerHeight=44px`、`shRatio=1.05`、`smallBtns=[]`。
-  - 手機 `390×844`（VAT 分頁）：`scrollW=390 === clientW=390`、`headerHeight=44px`、`shRatio=1.18`、`smallBtns=[]`。
-  - 手機 `390×844`（Threshold 分頁）：`scrollW=390 === clientW=390`、`headerHeight=44px`、`shRatio=1.22`、`smallBtns=[]`。
-
-## 公開清單 18 語系一句話簡介草稿（R040）
-- `en`: Calculate Ireland 23%, 13.5%, 9% & 4.8% VAT splits and check €42,500 services / €85,000 goods registration thresholds offline.
-- `zh-TW`: 離線拆算愛爾蘭 23%／13.5%／9%／4.8% VAT 含未稅金額，並檢核 €42,500 服務與 €85,000 貨品登記門檻。
-- `zh-CN`: 离线拆算爱尔兰 23%/13.5%/9%/4.8% VAT 含未税金额，并核验 €42,500 服务与 €85,000 货品登记门槛。
-- `ja`: アイルランドのVAT（23%・13.5%・9%・4.8%）内税・外税計算と€42,500/€85,000登録閾値チェック。
-- `ko`: 아일랜드 VAT(23%·13.5%·9%·4.8%) 역산 및 €42,500·€85,000 등록 기준을 오프라인으로 확인합니다.
-- `es`: Calcula el IVA de Irlanda (23%, 13,5%, 9% y 4,8%) y comprueba los umbrales de registro de €42.500 y €85.000 sin conexión.
-- `pt`: Calcule o IVA da Irlanda (23%, 13,5%, 9% e 4,8%) e verifique os limites de registo de €42.500 e €85.000 offline.
-- `fr`: Calculez la TVA irlandaise (23 %, 13,5 %, 9 %, 4,8 %) et vérifiez les seuils d'enregistrement de 42 500 € et 85 000 € hors ligne.
-- `de`: Irische MwSt. (23 %, 13,5 %, 9 %, 4,8 %) netto/brutto berechnen und die Registrierungsgrenzen €42.500 / €85.000 offline prüfen.
-- `it`: Calcola l'IVA irlandese (23%, 13,5%, 9%, 4,8%) e verifica le soglie di registrazione di €42.500 e €85.000 offline.
-- `ru`: Расчёт ирландского НДС (23%, 13,5%, 9%, 4,8%) и проверка порогов регистрации €42 500 и €85 000 офлайн.
-- `tr`: İrlanda KDV oranlarını (%23, %13,5, %9, %4,8) hesaplayın ve €42.500 / €85.000 kayıt eşiklerini çevrimdışı kontrol edin.
-- `ar`: احسب ضريبة القيمة المضافة الأيرلندية (23% و13.5% و9% و4.8%) وتحقق من حدي التسجيل €42,500 و€85,000 دون اتصال.
-- `hi`: आयरलैंड VAT (23%, 13.5%, 9%, 4.8%) की गणना करें और €42,500 व €85,000 पंजीकरण सीमा ऑफ़लाइन जाँचें।
-- `bn`: আয়ারল্যান্ডের VAT (২৩%, ১৩.৫%, ৯%, ৪.৮%) হিসাব করুন এবং €42,500 ও €85,000 নিবন্ধন সীমা অফলাইনে যাচাই করুন।
-- `id`: Hitung PPN Irlandia (23%, 13,5%, 9%, 4,8%) dan cek ambang batas pendaftaran €42.500 / €85.000 secara offline.
-- `vi`: Tính tách thuế GTGT Ireland (23%, 13,5%, 9%, 4,8%) và kiểm tra ngưỡng đăng ký €42.500 / €85.000 ngoại tuyến.
-- `th`: คำนวณ VAT ไอร์แลนด์ (23%, 13.5%, 9%, 4.8%) และตรวจสอบเกณฑ์จดทะเบียน €42,500 / €85,000 แบบออฟไลน์
-
-## GitHub 儲存庫、Pages 與公開目錄狀態
-- **本機 Git**：已初始化 `main` 分支並完成乾淨本機提交（`v001 · Beta`）。
-- **待辦（GH 單線解耦）**：**待 GH 發布員統一建倉（`peterkuo/ie-vat-split`，Public）、推送 `main`、啟用 GitHub Pages（`main` `/` 根目錄）與投遞 `directory-queue`（標註 `data-region="IE"`、`Beta` 標籤）**。
-- **預計 Pages 正式網址**：`https://peterkuo.github.io/ie-vat-split/`
-- **Local 測試清單**：已透過 `catalog.mjs --add ie-vat-split "IE VAT & Threshold Calc"` 登記。
-
-## GitHub 發布紀錄（GH 發布員）
-- **發布時間**：2026-12-27T14:49:20.427Z
-- **GitHub 儲存庫**：https://github.com/peterkuo/ie-vat-split（Public，分支 `main`）
-- **Pages 來源**：`main` 根目錄（`/`）
-- **正式網址**：https://peterkuo.github.io/ie-vat-split/
-- **發布版號**：v001
-- **公關佇列**：已透過 `publish-app.mjs ie-vat-split --sync --queue` 投遞至 `webApps` 待合批收錄。
+## 發布與佇列狀態
+- **版本狀態**：`v002 · Beta`（接續已發布之 `v001`；本機 commit 推送 `origin/main` 並透過 `publish-app.mjs ie-vat-split --sync --queue` 投遞 `directory-queue`）。
+- **待後續獨立 R0 補充**：建議下次年度法規覆核時將既有保留之 **4.8% Livestock rate** 與 **calendar-year (Jan–Dec)** 口徑補寫入 `docs/LAW-SPEC.md` 並更新 `2027` 稅制年度。

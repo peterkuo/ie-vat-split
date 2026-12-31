@@ -1,0 +1,940 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ie-vat-split",
+  "cases": [
+    {
+      "id": "IE-SPOT-1-STD23-ADD-1000",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S2",
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "36000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "100000",
+        "vatTax": "23000",
+        "vatGross": "123000",
+        "thresholdLimit": "4250000",
+        "thresholdStatus": "below"
+      },
+      "derivation": [
+        "Net = €1,000.00 (100000 cents)",
+        "VAT 23% = round_half_up(100000 * 2300 / 10000) = 23000 cents (€230.00)",
+        "Gross = 100000 + 23000 = 123000 cents (€1,230.00)",
+        "Services turnover €36,000.00 / €42,500.00 = 84.71% < 85% -> below"
+      ]
+    },
+    {
+      "id": "IE-SPOT-2-STD23-EXTRACT-1230",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S2",
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "1230.00",
+        "vatRate": "23",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "36000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "100000",
+        "vatTax": "23000",
+        "vatGross": "123000"
+      },
+      "derivation": [
+        "Gross = €1,230.00 (123000 cents)",
+        "Net = round_half_up(123000 * 10000 / 12300) = 100000 cents (€1,000.00)",
+        "VAT = 123000 - 100000 = 23000 cents (€230.00)"
+      ]
+    },
+    {
+      "id": "IE-SPOT-3-RED135-ADD-1000",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S2"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "13.5",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "100000",
+        "vatTax": "13500",
+        "vatGross": "113500"
+      },
+      "derivation": [
+        "Net = 100000 cents",
+        "VAT 13.5% = 100000 * 1350 / 10000 = 13500 cents (€135.00)",
+        "Gross = 113500 cents (€1,135.00)"
+      ]
+    },
+    {
+      "id": "IE-SPOT-4-SEC9-ADD-200",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-07-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2"
+      ],
+      "input": {
+        "amount": "200.00",
+        "vatRate": "9",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "20000",
+        "vatTax": "1800",
+        "vatGross": "21800"
+      },
+      "derivation": [
+        "Hospitality food permanently 9% from 2026-07-01",
+        "Net = 20000 cents (€200.00)",
+        "VAT 9% = 20000 * 900 / 10000 = 1800 cents (€18.00)",
+        "Gross = 21800 cents (€218.00)"
+      ]
+    },
+    {
+      "id": "IE-SPOT-5-THRESHOLDS-SVC-GOODS",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "45000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "4250000",
+        "projectedTurnover": "4500000",
+        "excessCents": "250000",
+        "remainingCents": "0",
+        "thresholdStatus": "over",
+        "isOverThreshold": true
+      },
+      "derivation": [
+        "Services threshold = €42,500.00 (4250000 cents)",
+        "€45,000.00 > €42,500.00 -> excess €2,500.00 (250000 cents), status = over"
+      ]
+    },
+    {
+      "id": "IE-SPOT-5B-GOODS-80K-BELOW-85K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "goods",
+        "periodMode": "annual",
+        "turnover": "80000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "8500000",
+        "projectedTurnover": "8000000",
+        "remainingCents": "500000",
+        "excessCents": "0",
+        "thresholdStatus": "near",
+        "isOverThreshold": false,
+        "isNearThreshold": true
+      },
+      "derivation": [
+        "Goods threshold = €85,000.00 (8500000 cents)",
+        "€80,000.00 <= €85,000.00 -> remaining €5,000.00; 80000/85000 = 94.12% >= 85% -> near (not mandatory)"
+      ]
+    },
+    {
+      "id": "IE-P3-001-AT-EXACT-42500",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "IE-VAT-SPLIT-P3-001"
+      ],
+      "input": {
+        "amount": "123.00",
+        "vatRate": "23",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "42400.00",
+        "includeInvoice": true
+      },
+      "expected": {
+        "vatNet": "10000",
+        "vatTax": "2300",
+        "invoiceAdded": "10000",
+        "projectedTurnover": "4250000",
+        "remainingCents": "0",
+        "excessCents": "0",
+        "thresholdStatus": "at",
+        "isAtThreshold": true,
+        "isOverThreshold": false,
+        "isNearThreshold": false
+      },
+      "derivation": [
+        "Gross €123.00 @ 23% incl -> Net €100.00 (10000 cents)",
+        "Projected = €42,400.00 + €100.00 = €42,500.00 === Services threshold",
+        "IE-VAT-SPLIT-P3-001: exact equality reports status='at' (not 'near' or 'over')"
+      ]
+    },
+    {
+      "id": "IE-VAT-LIVESTOCK-48-ADD-1000",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates-4.8pct-Livestock"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "4.8",
+        "vatDir": "excl",
+        "supplyType": "goods",
+        "periodMode": "annual",
+        "turnover": "10000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "100000",
+        "vatTax": "4800",
+        "vatGross": "104800"
+      },
+      "derivation": [
+        "Livestock rate 4.8% = 480 bps",
+        "VAT = 100000 * 480 / 10000 = 4800 cents (€48.00)",
+        "Gross = 104800 cents (€1,048.00)"
+      ]
+    },
+    {
+      "id": "IE-VAT-ZERO-EXTRACT-7777",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "77.77",
+        "vatRate": "0",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "7777",
+        "vatTax": "0",
+        "vatGross": "7777",
+        "vatEffectiveShareBps": "0"
+      },
+      "derivation": [
+        "Zero-rated 0%: net = gross = 7777 cents, VAT = 0 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-RED135-EXTRACT-9999",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "99.99",
+        "vatRate": "13.5",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "8810",
+        "vatTax": "1189",
+        "vatGross": "9999"
+      },
+      "derivation": [
+        "9999 * 10000 / 11350 = 99990000 / 11350 = 8809.6916... -> HALF_UP 8810 cents",
+        "VAT = 9999 - 8810 = 1189 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-SEC9-EXTRACT-12345",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "123.45",
+        "vatRate": "9",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "11326",
+        "vatTax": "1019",
+        "vatGross": "12345"
+      },
+      "derivation": [
+        "12345 * 10000 / 10900 = 1234500 / 109 = 11325.6880... -> HALF_UP 11326 cents",
+        "VAT = 12345 - 11326 = 1019 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-LIVESTOCK48-EXTRACT-54321",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates-4.8pct-Livestock"
+      ],
+      "input": {
+        "amount": "543.21",
+        "vatRate": "4.8",
+        "vatDir": "incl",
+        "supplyType": "goods",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "51833",
+        "vatTax": "2488",
+        "vatGross": "54321"
+      },
+      "derivation": [
+        "54321 * 10000 / 10480 = 54321000 / 1048 = 51833.0152... -> HALF_UP 51833 cents",
+        "VAT = 54321 - 51833 = 2488 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-HALFUP-EXACT-TIE-SEC9-50C",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "HALF_UP-rounding-rule"
+      ],
+      "input": {
+        "amount": "0.50",
+        "vatRate": "9",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "50",
+        "vatTax": "5",
+        "vatGross": "55"
+      },
+      "derivation": [
+        "50 * 900 / 10000 = 4.5 exact tie -> HALF_UP rounds to 5 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-HALFUP-EXACT-TIE-RED135-100C",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "HALF_UP-rounding-rule"
+      ],
+      "input": {
+        "amount": "1.00",
+        "vatRate": "13.5",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "100",
+        "vatTax": "14",
+        "vatGross": "114"
+      },
+      "derivation": [
+        "100 * 1350 / 10000 = 13.5 exact tie -> HALF_UP rounds to 14 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-STD23-EXTRACT-100EUR",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "100.00",
+        "vatRate": "23",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "8130",
+        "vatTax": "1870",
+        "vatGross": "10000",
+        "vatEffectiveShareBps": "1870"
+      },
+      "derivation": [
+        "10000 * 10000 / 12300 = 8130.0813... -> 8130 cents (€81.30)",
+        "VAT = 10000 - 8130 = 1870 cents (€18.70); effective share = 18.70% (1870 bps)"
+      ]
+    },
+    {
+      "id": "IE-TH-SVC-BELOW-85PCT-EDGE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "36124.99",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "4250000",
+        "remainingCents": "637501",
+        "thresholdStatus": "below",
+        "isNearThreshold": false
+      },
+      "derivation": [
+        "85% of €42,500.00 = €36,125.00 (3612500 cents)",
+        "€36,124.99 * 100 < €42,500.00 * 85 -> strictly below"
+      ]
+    },
+    {
+      "id": "IE-TH-SVC-AT-85PCT-EDGE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "36125.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "4250000",
+        "remainingCents": "637500",
+        "thresholdStatus": "near",
+        "isNearThreshold": true
+      },
+      "derivation": [
+        "€36,125.00 / €42,500.00 = 85.0% exact -> near"
+      ]
+    },
+    {
+      "id": "IE-TH-SVC-MONTHLY-ANNUALIZED-CROSS",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "2000.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "monthly",
+        "turnover": "3400.00",
+        "includeInvoice": true
+      },
+      "expected": {
+        "annualizedBase": "4080000",
+        "invoiceAdded": "200000",
+        "projectedTurnover": "4280000",
+        "excessCents": "30000",
+        "impliedMonthlyCap": "354166",
+        "thresholdStatus": "over"
+      },
+      "derivation": [
+        "Monthly €3,400 * 12 = €40,800.00",
+        "Plus invoice net €2,000.00 = €42,800.00 > €42,500.00 -> excess €300.00",
+        "floor(4250000 / 12) = 354166 cents (€3,541.66)"
+      ]
+    },
+    {
+      "id": "IE-TH-GOODS-MONTHLY-78K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-03-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "goods",
+        "periodMode": "monthly",
+        "turnover": "6500.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "8500000",
+        "annualizedBase": "7800000",
+        "projectedTurnover": "7800000",
+        "remainingCents": "700000",
+        "impliedMonthlyCap": "708333",
+        "thresholdStatus": "near"
+      },
+      "derivation": [
+        "Monthly €6,500 * 12 = €78,000.00",
+        "Goods limit €85,000.00; 78000/85000 = 91.76% >= 85% -> near",
+        "floor(8500000 / 12) = 708333 cents (€7,083.33)"
+      ]
+    },
+    {
+      "id": "IE-TH-GOODS-AT-85000-EXACT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "IE-VAT-SPLIT-P3-001"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "goods",
+        "periodMode": "annual",
+        "turnover": "85000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "8500000",
+        "projectedTurnover": "8500000",
+        "remainingCents": "0",
+        "excessCents": "0",
+        "thresholdStatus": "at",
+        "isAtThreshold": true
+      },
+      "derivation": [
+        "Goods turnover €85,000.00 === €85,000.00 threshold -> status = at"
+      ]
+    },
+    {
+      "id": "IE-TH-MIXED-50K-USES-42500",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "mixed",
+        "periodMode": "annual",
+        "turnover": "50000.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "thresholdLimit": "4250000",
+        "projectedTurnover": "5000000",
+        "excessCents": "750000",
+        "thresholdStatus": "over"
+      },
+      "derivation": [
+        "Mixed (<90% goods) applies €42,500.00 threshold -> €50,000 - €42,500 = €7,500 excess"
+      ]
+    },
+    {
+      "id": "IE-TH-CAP-100M-MONTHLY",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Engine-max-bound"
+      ],
+      "input": {
+        "amount": "1000.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "goods",
+        "periodMode": "monthly",
+        "turnover": "10000000.00",
+        "includeInvoice": true
+      },
+      "expected": {
+        "annualizedBase": "10000000000",
+        "projectedTurnover": "10000000000",
+        "excessCents": "9991500000",
+        "thresholdStatus": "over"
+      },
+      "derivation": [
+        "€10,000,000 * 12 = €120,000,000 clamped to €100,000,000 (10000000000 cents)",
+        "Excess above €85,000 = 10000000000 - 8500000 = 9991500000 cents"
+      ]
+    },
+    {
+      "id": "IE-VAT-ZERO-AMOUNT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Zero-boundary"
+      ],
+      "input": {
+        "amount": "0.00",
+        "vatRate": "23",
+        "vatDir": "excl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": true
+      },
+      "expected": {
+        "vatNet": "0",
+        "vatTax": "0",
+        "vatGross": "0",
+        "vatEffectiveShareBps": "0",
+        "projectedTurnover": "0",
+        "remainingCents": "4250000",
+        "thresholdStatus": "below"
+      },
+      "derivation": [
+        "All zero inputs: zero VAT, effective share 0 bps (no divide-by-zero), full €42,500 headroom"
+      ]
+    },
+    {
+      "id": "IE-VAT-ONE-CENT-23",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-2025-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "Revenue.ie-VAT-Rates"
+      ],
+      "input": {
+        "amount": "0.01",
+        "vatRate": "23",
+        "vatDir": "incl",
+        "supplyType": "services",
+        "periodMode": "annual",
+        "turnover": "0.00",
+        "includeInvoice": false
+      },
+      "expected": {
+        "vatNet": "1",
+        "vatTax": "0",
+        "vatGross": "1"
+      },
+      "derivation": [
+        "1 * 10000 / 12300 = 0.813... -> HALF_UP 1 cent net, 0 cent VAT, sum === 1 cent"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IE-VAT-AMOUNT-001: Non-negative EUR with 2 decimals, dot decimal, comma grouping, max EUR 100,000,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "10000000000",
+      "grouped": [
+        "1,234.56",
+        123456
+      ],
+      "extra": [
+        [
+          "12,34",
+          null
+        ],
+        [
+          "1,234,567.89",
+          123456789
+        ],
+        [
+          "１０００.00",
+          100000
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "100000000.01",
+          null
+        ],
+        [
+          "100000000.00",
+          10000000000
+        ]
+      ]
+    },
+    "fields": {
+      "amountField": {
+        "basis": "IE-VAT-FIELD-001: Invalid invoice amount retracts gross total and recovers cleanly",
+        "field": "amount",
+        "outputId": "vatGross",
+        "evaluationDate": "2026-06-15",
+        "valid": [
+          "1000.00",
+          123000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-10",
+            null
+          ],
+          [
+            "12.345",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "100000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1,000.00",
+            123000
+          ]
+        ]
+      },
+      "turnoverField": {
+        "basis": "IE-TH-FIELD-001: Invalid turnover retracts projected turnover and recovers cleanly",
+        "field": "turnover",
+        "outputId": "projectedTurnover",
+        "evaluationDate": "2026-06-15",
+        "valid": [
+          "36000.00",
+          3600000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-500",
+            null
+          ],
+          [
+            "42500.001",
+            null
+          ],
+          [
+            "100000000.01",
+            null
+          ],
+          [
+            "0.00",
+            0
+          ],
+          [
+            "42,500.00",
+            4250000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "servicesExactThreshold": {
+        "basis": "IE-VAT-SPLIT-P3-001: Services EUR 42,499.99 (near) / 42,500.00 (at) / 42,500.01 (over)",
+        "field": "turnover",
+        "outputId": "thresholdStatus",
+        "evaluationDate": "2026-06-15",
+        "before": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "42499.99"
+          },
+          "near"
+        ],
+        "at": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "42500.00"
+          },
+          "at"
+        ],
+        "after": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "42500.01"
+          },
+          "over"
+        ]
+      },
+      "goodsExactThreshold": {
+        "basis": "IE-TH-GOODS-85K: Goods EUR 84,999.99 (near) / 85,000.00 (at) / 85,000.01 (over)",
+        "field": "turnover",
+        "outputId": "thresholdStatus",
+        "evaluationDate": "2026-06-15",
+        "before": [
+          {
+            "supplyType": "goods",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "84999.99"
+          },
+          "near"
+        ],
+        "at": [
+          {
+            "supplyType": "goods",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "85000.00"
+          },
+          "at"
+        ],
+        "after": [
+          {
+            "supplyType": "goods",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "85000.01"
+          },
+          "over"
+        ]
+      },
+      "servicesNear85Pct": {
+        "basis": "IE-TH-NEAR-85PCT: Services 85% boundary at EUR 36,124.99 (false) / 36,125.00 (true) / 36,125.01 (true)",
+        "field": "turnover",
+        "outputId": "isNearThreshold",
+        "evaluationDate": "2026-06-15",
+        "before": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "36124.99"
+          },
+          false
+        ],
+        "at": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "36125.00"
+          },
+          true
+        ],
+        "after": [
+          {
+            "supplyType": "services",
+            "periodMode": "annual",
+            "includeInvoice": false,
+            "turnover": "36125.01"
+          },
+          true
+        ]
+      }
+    }
+  }
+}

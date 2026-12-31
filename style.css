@@ -248,8 +248,15 @@ button:active { filter: brightness(0.92); }
   .area-vat-input, .area-th-input,
   .utility-row,
   .workspace-disclaimer { order: 0; }
-  .card { padding: 10px 13px; }
-  .field { gap: 4px; }
+  .card { padding: 8px 12px; }
+  .field { gap: 3px; }
+  .seg-btn { min-height: 44px; padding: 3px 4px; gap: 1px; }
+  .preset-btn { padding: 3px 4px; }
+  .dir-btn { padding: 5px 8px; }
+  .extra-rates { margin-top: 0; padding-top: 2px; }
+  .relief-toggle { padding: 5px 10px; }
+  .col-left { gap: 6px; }
+  main { gap: 7px; }
 }
 
 .card {
@@ -296,6 +303,12 @@ button:active { filter: brightness(0.92); }
   color: var(--warn);
 }
 
+.status-pill.is-at {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #d49a3a;
+}
+
 .status-pill.is-over {
   background: var(--danger-bg);
   color: var(--danger);
@@ -331,7 +344,7 @@ button:active { filter: brightness(0.92); }
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
-.meter-fill.is-near { background: var(--warn); }
+.meter-fill.is-near, .meter-fill.is-at { background: var(--warn); }
 .meter-fill.is-over { background: var(--danger); }
 
 .breakdown-grid {
@@ -383,9 +396,27 @@ button:active { filter: brightness(0.92); }
   color: var(--warn);
 }
 
+.threshold-hint.is-at {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #d49a3a;
+}
+
 .threshold-hint.is-over {
   background: var(--danger-bg);
   color: var(--danger);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .field {
@@ -672,7 +703,8 @@ input[type="date"] {
   :root { --top-gap: 10px; }
   .rate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dual-fields { grid-template-columns: minmax(0, 1fr); }
-  .bd-cell strong { font-size: 0.82rem; }
+  .bd-cell { padding: 7px 6px; }
+  .bd-cell strong { font-size: 0.78rem; white-space: nowrap; }
 }
 
 /* Help dialog */
@@ -769,6 +801,7 @@ dialog footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-
 
 @page { size: A4; margin: 14mm; }
 @media print {
+  [hidden] { display: none !important; }
   body { padding: 0; background: #fff; display: block; }
   .topbar, .tabs, .no-print, dialog, #toast, .law-banner { display: none !important; }
   .print-banner {

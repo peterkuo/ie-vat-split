@@ -100,6 +100,66 @@ test('LAW_META, reviewDue expiry guard, and Ireland VAT + threshold calculations
   assert.ok(csv.startsWith('\uFEFFSection,Item,Value'));
 });
 
+test('IE-VAT-SPLIT-P3-001 exact threshold status, strict cross-year ruleSet guard & strict EUR input', () => {
+  // Exact threshold equality (42499 / 42500 / 42501)
+  const rBelow = calc.evaluateCalculation({ supplyType: 'services', periodMode: 'annual', turnoverCents: 4_249_900, includeInvoice: false });
+  const rAt = calc.evaluateCalculation({ amountCents: 12_300, vatRate: 23, vatDir: 'incl', supplyType: 'services', periodMode: 'annual', turnoverCents: 4_240_000, includeInvoice: true });
+  const rOver = calc.evaluateCalculation({ supplyType: 'services', periodMode: 'annual', turnoverCents: 4_250_100, includeInvoice: false });
+  assert.equal(rBelow.threshold.status, 'near');
+  assert.equal(rAt.threshold.status, 'at');
+  assert.equal(rAt.threshold.isAtThreshold, true);
+  assert.equal(rAt.threshold.remainingCents, 0);
+  assert.equal(rAt.threshold.excessCents, 0);
+  assert.equal(rOver.threshold.status, 'over');
+
+  // Strict cross-year ruleSet guard rejects explicit out-of-window evaluationDate
+  const outOfWindow = calc.evaluateCalculation(
+    { amountCents: 100_000, vatRate: 23, vatDir: 'excl' },
+    { evaluationDate: '2027-01-01' }
+  );
+  assert.equal(outOfWindow.actionsAllowed, false);
+  assert.equal(outOfWindow.reason, 'date-outside-all-rulesets');
+
+  // Strict EUR input parser rejects negatives, excess precision, malformed grouping, > €100M
+  assert.equal(calc.parseStrictEurCents('1,234.56').cents, 123_456);
+  assert.equal(calc.parseStrictEurCents('-1').cents, null);
+  assert.equal(calc.parseStrictEurCents('12.345').cents, null);
+  assert.equal(calc.parseStrictEurCents('1,2,3').cents, null);
+  assert.equal(calc.parseStrictEurCents('100000000.01').cents, null);
+});
+
+test('lossless v1 <-> v2 state migration & rollback projection preserves legacy key', () => {
+  const v1Sample = {
+    schemaVersion: 1,
+    tab: 'threshold',
+    amountCents: 245_000,
+    vatRate: 13.5,
+    vatDir: 'incl',
+    supplyType: 'mixed',
+    periodMode: 'monthly',
+    turnoverCents: 310_000,
+    includeInvoice: true,
+    refDate: '2026-07-15'
+  };
+  const v2 = calc.transformStateV1ToV2(v1Sample);
+  assert.equal(calc.isValidStateV2(v2), true);
+  assert.equal(v2.schemaVersion, 2);
+  const editedV2 = { ...v2, vatRate: 9, turnoverCents: 425_000 };
+  const projected = calc.projectStateV2ToV1(editedV2);
+  assert.equal(projected.lossless, true);
+  assert.deepEqual(calc.transformStateV1ToV2(projected.v1State), editedV2);
+  assert.equal(calc.isValidStateV2({ ...v2, schemaVersion: 99 }), false);
+  assert.equal(calc.isValidStateV2({ ...v2, amountCents: -1 }), false);
+});
+
+test('offline.html and fixedHTML archive preserve calculator-kit runtime cleanly', () => {
+  const html = read('offline.html');
+  assert.equal(html, offlineHTML());
+  assert.ok(html.includes('CalculatorKit') && html.includes('CalculatorDescriptor'));
+  const fixed = fixedHTML(html, 'v002', read('LICENSE'));
+  assert.match(fixed, /archive:ie-vat-split:v002:/);
+});
+
 test('one portable file with same version and full license', () => {
   const html = read('offline.html');
   assert.equal(html,offlineHTML(),'Rebuild with node tools/offline.mjs');
